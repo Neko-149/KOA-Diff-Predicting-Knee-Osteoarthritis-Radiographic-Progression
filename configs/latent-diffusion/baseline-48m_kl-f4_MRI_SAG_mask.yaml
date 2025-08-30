@@ -1,0 +1,130 @@
+model:
+  base_learning_rate: 5.0e-5  # set to target_lr by starting main.py with '--scale_lr False'
+  target: ldm.models.diffusion.ddpm_hybrid_MRI_meta_mask.LatentDiffusion
+  params:
+    linear_start: 0.00085
+    linear_end: 0.0195
+    num_timesteps_cond: 1
+    log_every_t: 100
+    timesteps: 1000
+    loss_type: l2
+    conditioning_key: "hybrid"
+    first_stage_key: "48m"
+    cond_stage_key: "baseline"
+    cond_stage_key_crossattn: "MRI"
+    mask_key: "baseline_mask"
+    parameterization: "eps"
+    image_size: 64
+    channels: 3
+    cond_stage_trainable: False
+    concat_mode: True
+    scale_by_std: True
+    monitor: 'val/loss_simple_ema'
+
+    scheduler_config: 
+      target: ldm.lr_scheduler.LambdaWarmUpCosineScheduler
+      params:
+        warm_up_steps: 10
+        lr_min: 1.0e-02
+        lr_max: 1.0e-01
+        lr_start: 5.0e-02
+        max_decay_steps: 10000
+
+    unet_config:
+      target: ldm.modules.diffusionmodules.openaimodel.UNetModel
+      params:
+        image_size: 64
+        in_channels: 6
+        out_channels: 3
+        model_channels: 224
+        use_spatial_transformer: True
+        use_mask_spatial_transformer: True
+        context_dim: 512
+        attention_resolutions:
+        - 8
+        - 4
+        - 2
+        num_res_blocks: 2
+        channel_mult:
+        - 1
+        - 2
+        - 3
+        - 4
+        num_head_channels: 32
+        legacy: False
+
+    MRI_stage_config:
+      target: ldm.models.diffusion.clinical_feature_extractor.MRI_Meta_Embedder_add
+      params:
+        context_dim: 512
+        num_positions: 8
+
+    first_stage_config:
+      target: ldm.models.autoencoder.AutoencoderKL
+      params:
+        embed_dim: 3
+        ckpt_path: "/home/ubuntu/OAI_diffusion/model_kl-f4.ckpt"
+        ddconfig:
+          double_z: True
+          z_channels: 3
+          resolution: 256
+          in_channels: 3
+          out_ch: 3
+          ch: 128
+          ch_mult:
+          - 1
+          - 2
+          - 4
+          num_res_blocks: 2
+          attn_resolutions: [ ]
+          dropout: 0.0
+        lossconfig:
+          target: torch.nn.Identity
+
+    cond_stage_config: "__is_first_stage__"
+
+data:
+  target: main.DataModuleFromConfig
+  params:
+    batch_size: 6
+    num_workers: 32
+    use_worker_init_fn: True
+    wrap: False
+    train:
+      target: ldm.data.knee.OAIKneeTrain
+      params:
+        data_root: "/home/ubuntu/OAI_Knee_X-Ray"
+        meta_root: "/home/ubuntu/OAI_Knee_X-Ray/metainfo/metainfo_organized.csv"
+        size: 256
+        mode: "train"
+        flip: True
+        month: "48m"
+        MRI_seq: True
+        MRI_key: "SAG_IW_TSE_crop"
+        mask: True
+    validation:
+      target: ldm.data.knee.OAIKneeValidation
+      params:
+        data_root: "/home/ubuntu/OAI_Knee_X-Ray"
+        meta_root: "/home/ubuntu/OAI_Knee_X-Ray/metainfo/metainfo_organized.csv"
+        size: 256
+        mode: "valid"
+        flip: False
+        month: "48m"
+        MRI_seq: True
+        MRI_key: "SAG_IW_TSE_crop"
+        mask: True
+
+lightning:
+  callbacks:
+    image_logger:
+      target: main.ImageLogger
+      params:
+        batch_frequency: 400
+        max_images: 8
+        log_first_step: True
+        increase_log_steps: False
+
+
+  trainer:
+    benchmark: True
