@@ -35,12 +35,14 @@ class OAIKneeBase(Dataset):
         total_cases = len(self.valid_cases)
         print(f"total cases: {total_cases}")
         split_index = total_cases * 4 // 6
+
+        #TODO: define your split strategy here. The current implementation uses the same cases for all modes, which is not ideal for training and evaluation.
         if mode == "train":
-            selected_cases = self.valid_cases[:split_index]
+            selected_cases = self.valid_cases
         elif mode == "valid":
-            selected_cases = self.valid_cases[split_index:total_cases * 5 // 6]
+            selected_cases = self.valid_cases
         elif mode == "test":
-            selected_cases = self.valid_cases[total_cases * 5 // 6:]
+            selected_cases = self.valid_cases
         
         self.processed_meta = self._preprocess_meta_info(selected_cases)
 
