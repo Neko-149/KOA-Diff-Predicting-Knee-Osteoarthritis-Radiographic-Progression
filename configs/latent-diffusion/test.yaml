@@ -2,6 +2,7 @@ model:
   base_learning_rate: 5.0e-5  # set to target_lr by starting main.py with '--scale_lr False'
   target: ldm.models.diffusion.ddpm_hybrid_MRI_meta_mask.LatentDiffusion
   params:
+    #ckpt_path: "{ckpt_path}"
     linear_start: 0.00085
     linear_end: 0.0195
     num_timesteps_cond: 1
@@ -9,7 +10,7 @@ model:
     timesteps: 1000
     loss_type: l2
     conditioning_key: "hybrid"
-    first_stage_key: "48m"
+    first_stage_key: "24m"
     cond_stage_key: "baseline"
     cond_stage_key_crossattn: "MRI"
     mask_key: "baseline_mask"
@@ -54,7 +55,7 @@ model:
         legacy: False
 
     MRI_stage_config:
-      target: ldm.models.diffusion.clinical_feature_extractor.MRI_Meta_Embedder_add
+      target: ldm.models.diffusion.clinical_feature_extractor.MRI_Meta_Embedder_add_simple
       params:
         context_dim: 512
         num_positions: 8
@@ -86,31 +87,19 @@ model:
 data:
   target: main.DataModuleFromConfig
   params:
-    batch_size: 6
-    num_workers: 32
+    batch_size: 36
+    num_workers: 16
     use_worker_init_fn: True
     wrap: False
-    train:
-      target: ldm.data.knee.OAIKneeTrain
-      params:
-        data_root: "/home/ubuntu/OAI_Knee_X-Ray"
-        meta_root: "/home/ubuntu/OAI_Knee_X-Ray/metainfo/metainfo_organized.csv"
-        size: 256
-        mode: "train"
-        flip: True
-        month: "48m"
-        MRI_seq: True
-        MRI_key: "SAG_IW_TSE_crop"
-        mask: True
-    validation:
+    test:
       target: ldm.data.knee.OAIKneeValidation
       params:
-        data_root: "/home/ubuntu/OAI_Knee_X-Ray"
-        meta_root: "/home/ubuntu/OAI_Knee_X-Ray/metainfo/metainfo_organized.csv"
+        data_root: "/home/ubuntu/OAI_Knee_X-Ray/sample_test_patients"
+        meta_root: "/home/ubuntu/OAI_Knee_X-Ray/sample_test_patients/metainfo_organized.csv"
         size: 256
         mode: "valid"
         flip: False
-        month: "48m"
+        month: "24m"
         MRI_seq: True
         MRI_key: "SAG_IW_TSE_crop"
         mask: True
@@ -120,9 +109,9 @@ lightning:
     image_logger:
       target: main.ImageLogger
       params:
-        batch_frequency: 400
+        batch_frequency: 1
         max_images: 8
-        log_first_step: True
+        #log_first_step: True
         increase_log_steps: False
 
 

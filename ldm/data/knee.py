@@ -63,9 +63,9 @@ class OAIKneeBase(Dataset):
             'SEX': []
         }
         
-        # Collect all values for normalization
-        for case_id in selected_cases:
-            meta = self.meta_info[case_id["id"]]
+        # Collect all values for normalization from the entire dataset
+        for case_id in self.meta_info:
+            meta = self.meta_info[case_id]
             for key in meta_values:
                 meta_values[key].append(meta[key])
                 

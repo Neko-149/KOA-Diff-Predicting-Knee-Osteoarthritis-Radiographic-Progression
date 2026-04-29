@@ -43,7 +43,7 @@ python main.py --base {path_to_training_config} -t --gpus 0,1,...
 Run testing with:
 
 ```
-python main.py --base {path_to_testing_config}
+python main.py --base {path_to_testing_config} --gpus 0,
 ```
 
 ## License
